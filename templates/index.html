@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binance Futures Trading - Professional Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+</head>
+<body>
+    <!-- Top Navigation -->
+    <nav class="top-nav">
+        <div class="nav-left">
+            <div class="brand">
+                <svg class="brand-icon" width="32" height="32" viewBox="0 0 32 32" fill="none">
+                    <path d="M16 2L4 8V16C4 23.732 10.268 28 16 30C21.732 28 28 23.732 28 16V8L16 2Z" fill="url(#gradient1)"/>
+                    <defs>
+                        <linearGradient id="gradient1" x1="4" y1="2" x2="28" y2="30">
+                            <stop offset="0%" stop-color="#3B82F6"/>
+                            <stop offset="100%" stop-color="#10B981"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <span class="brand-name">TradePro</span>
+                <span class="testnet-badge">TESTNET</span>
+            </div>
+            <div class="nav-links">
+                <a href="#" class="nav-link active">Trading</a>
+                <a href="#" class="nav-link">Portfolio</a>
+                <a href="#" class="nav-link">Orders</a>
+            </div>
+        </div>
+        <div class="nav-right">
+            <div class="connection-indicator" id="connectionStatus">
+                <div class="connection-dot"></div>
+                <span class="connection-text">Connecting...</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Account Stats Bar -->
+    <div class="stats-bar">
+        <div class="stat-item">
+            <span class="stat-label">Total Balance</span>
+            <span class="stat-value" id="totalBalance">--</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+            <span class="stat-label">Available</span>
+            <span class="stat-value" id="availableBalance">--</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+            <span class="stat-label">Unrealized PnL</span>
+            <span class="stat-value pnl-value" id="unrealizedPnl">--</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+            <span class="stat-label">Active Positions</span>
+            <span class="stat-value" id="activePositions">0</span>
+        </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="main-layout">
+        <!-- Left Sidebar - Market Watch -->
+        <aside class="market-sidebar">
+            <div class="sidebar-header">
+                <h3>Market Watch</h3>
+                <button class="icon-btn">⟳</button>
+            </div>
+            <div class="market-list" id="marketList">
+                <div class="loading-state">Loading markets...</div>
+            </div>
+        </aside>
+
+        <!-- Center - Chart & Trading -->
+        <main class="main-content">
+            <!-- Chart Section -->
+            <section class="chart-panel">
+                <div class="chart-header">
+                    <div class="chart-info">
+                        <h2 class="chart-symbol" id="chartSymbol">BTCUSDT</h2>
+                        <div class="price-info">
+                            <span class="current-price" id="chartPrice">--</span>
+                            <span class="price-change positive" id="chartChange">--</span>
+                        </div>
+                    </div>
+                    <div class="chart-controls">
+                        <button class="timeframe-btn active" data-interval="1m">1m</button>
+                        <button class="timeframe-btn" data-interval="5m">5m</button>
+                        <button class="timeframe-btn" data-interval="15m">15m</button>
+                        <button class="timeframe-btn" data-interval="1h">1h</button>
+                        <button class="timeframe-btn" data-interval="4h">4h</button>
+                        <button class="timeframe-btn" data-interval="1d">1D</button>
+                    </div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="priceChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Trading Panel -->
+            <section class="trading-section">
+                <div class="trading-tabs">
+                    <button class="trading-tab active" data-tab="market">
+                        <span>Market</span>
+                    </button>
+                    <button class="trading-tab" data-tab="limit">
+                        <span>Limit</span>
+                    </button>
+                    <button class="trading-tab" data-tab="stop">
+                        <span>Stop-Limit</span>
+                    </button>
+                </div>
+
+                <!-- Market Order Tab -->
+                <div class="trading-content active" id="marketTab">
+                    <form id="marketOrderForm" class="trade-form">
+                        <div class="input-group">
+                            <label>Symbol</label>
+                            <input type="text" id="marketSymbol" value="BTCUSDT" class="trade-input">
+                        </div>
+                        
+                        <div class="current-price-display">
+                            <span class="price-label">Market Price</span>
+                            <span class="price-amount" id="marketPriceDisplay">--</span>
+                        </div>
+
+                        <div class="side-selector">
+                            <button type="button" class="side-btn buy-btn active" data-side="buy">
+                                <span>Buy / Long</span>
+                            </button>
+                            <button type="button" class="side-btn sell-btn" data-side="sell">
+                                <span>Sell / Short</span>
+                            </button>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Quantity</label>
+                            <input type="number" id="marketQuantity" placeholder="0.001" step="0.001" class="trade-input" required>
+                        </div>
+
+                        <div class="order-summary">
+                            <div class="summary-row">
+                                <span>Est. Cost</span>
+                                <span id="marketEstimate">$ --</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="submit-order-btn">
+                            <span>Place Market Order</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Limit Order Tab -->
+                <div class="trading-content" id="limitTab">
+                    <form id="limitOrderForm" class="trade-form">
+                        <div class="input-group">
+                            <label>Symbol</label>
+                            <input type="text" id="limitSymbol" value="BTCUSDT" class="trade-input">
+                        </div>
+                        
+                        <div class="current-price-display">
+                            <span class="price-label">Market Price</span>
+                            <span class="price-amount" id="limitPriceDisplay">--</span>
+                        </div>
+
+                        <div class="side-selector">
+                            <button type="button" class="side-btn buy-btn active" data-side="buy">
+                                <span>Buy / Long</span>
+                            </button>
+                            <button type="button" class="side-btn sell-btn" data-side="sell">
+                                <span>Sell / Short</span>
+                            </button>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Limit Price</label>
+                            <input type="number" id="limitPriceInput" placeholder="0.00" step="0.01" class="trade-input" required>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Quantity</label>
+                            <input type="number" id="limitQuantity" placeholder="0.001" step="0.001" class="trade-input" required>
+                        </div>
+
+                        <button type="submit" class="submit-order-btn">
+                            <span>Place Limit Order</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Stop-Limit Order Tab -->
+                <div class="trading-content" id="stopTab">
+                    <form id="stopOrderForm" class="trade-form">
+                        <div class="input-group">
+                            <label>Symbol</label>
+                            <input type="text" id="stopSymbol" value="BTCUSDT" class="trade-input">
+                        </div>
+                        
+                        <div class="current-price-display">
+                            <span class="price-label">Market Price</span>
+                            <span class="price-amount" id="stopPriceDisplay">--</span>
+                        </div>
+
+                        <div class="side-selector">
+                            <button type="button" class="side-btn buy-btn active" data-side="buy">
+                                <span>Buy / Long</span>
+                            </button>
+                            <button type="button" class="side-btn sell-btn" data-side="sell">
+                                <span>Sell / Short</span>
+                            </button>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Stop Price</label>
+                            <input type="number" id="stopPriceInput" placeholder="0.00" step="0.01" class="trade-input" required>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Limit Price</label>
+                            <input type="number" id="stopLimitPriceInput" placeholder="0.00" step="0.01" class="trade-input" required>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Quantity</label>
+                            <input type="number" id="stopQuantity" placeholder="0.001" step="0.001" class="trade-input" required>
+                        </div>
+
+                        <button type="submit" class="submit-order-btn">
+                            <span>Place Stop-Limit Order</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </main>
+
+        <!-- Right Sidebar - Orders & Positions -->
+        <aside class="orders-sidebar">
+            <!-- Positions Tab -->
+            <div class="sidebar-tabs">
+                <button class="sidebar-tab active" data-panel="positions">Positions</button>
+                <button class="sidebar-tab" data-panel="orders">Orders</button>
+            </div>
+
+            <!-- Positions Panel -->
+            <div class="sidebar-panel active" id="positionsPanel">
+                <div class="panel-content">
+                    <div class="positions-list" id="positionsList">
+                        <div class="empty-state">No open positions</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orders Panel -->
+            <div class="sidebar-panel" id="ordersPanel">
+                <div class="panel-header">
+                    <button class="icon-btn" id="refreshOrders">⟳</button>
+                </div>
+                <div class="panel-content">
+                    <div class="orders-list" id="ordersList">
+                        <div class="empty-state">No open orders</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loader"></div>
+        <span>Processing...</span>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
+                <div class="tabs">
+                    <button class="tab active" data-tab="market">Market Order</button>
+                    <button class="tab" data-tab="limit">Limit Order</button>
+                    <button class="tab" data-tab="stop">Stop-Limit</button>
+                </div>
+
+                <!-- Market Order Form -->
+                <div class="tab-content active" id="marketTab">
+                    <form id="marketOrderForm" class="order-form">
+                        <div class="form-group">
+                            <label>Trading Pair</label>
+                            <input type="text" id="marketSymbol" placeholder="BTCUSDT" value="BTCUSDT" required>
+                        </div>
+                        
+                        <div class="price-display" id="marketPrice">
+                            <span class="price-label">Current Price:</span>
+                            <span class="price-value">--</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Side</label>
+                            <div class="button-group">
+                                <button type="button" class="btn-side btn-buy active" data-side="buy">BUY</button>
+                                <button type="button" class="btn-side btn-sell" data-side="sell">SELL</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Quantity</label>
+                            <input type="number" id="marketQuantity" placeholder="0.001" step="0.001" required>
+                        </div>
+
+                        <div class="estimated-cost" id="marketEstimate">
+                            Estimated: <span>$0.00</span>
+                        </div>
+
+                        <button type="submit" class="btn-submit">Place Market Order</button>
+                    </form>
+                </div>
+
+                <!-- Limit Order Form -->
+                <div class="tab-content" id="limitTab">
+                    <form id="limitOrderForm" class="order-form">
+                        <div class="form-group">
+                            <label>Trading Pair</label>
+                            <input type="text" id="limitSymbol" placeholder="BTCUSDT" value="BTCUSDT" required>
+                        </div>
+                        
+                        <div class="price-display" id="limitPrice">
+                            <span class="price-label">Current Price:</span>
+                            <span class="price-value">--</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Side</label>
+                            <div class="button-group">
+                                <button type="button" class="btn-side btn-buy active" data-side="buy">BUY</button>
+                                <button type="button" class="btn-side btn-sell" data-side="sell">SELL</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Quantity</label>
+                            <input type="number" id="limitQuantity" placeholder="0.001" step="0.001" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Limit Price</label>
+                            <input type="number" id="limitPriceInput" placeholder="0.00" step="0.01" required>
+                        </div>
+
+                        <button type="submit" class="btn-submit">Place Limit Order</button>
+                    </form>
+                </div>
+
+                <!-- Stop-Limit Order Form -->
+                <div class="tab-content" id="stopTab">
+                    <form id="stopOrderForm" class="order-form">
+                        <div class="form-group">
+                            <label>Trading Pair</label>
+                            <input type="text" id="stopSymbol" placeholder="BTCUSDT" value="BTCUSDT" required>
+                        </div>
+                        
+                        <div class="price-display" id="stopPrice">
+                            <span class="price-label">Current Price:</span>
+                            <span class="price-value">--</span>
+                        </div>
+
+                        <div class="form-group">
+                </div>
+                            <label>Side</label>
+                            <div class="button-group">
+                                <button type="button" class="btn-side btn-buy active" data-side="buy">BUY</button>
+                                <button type="button" class="btn-side btn-sell" data-side="sell">SELL</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Quantity</label>
+                            <input type="number" id="stopQuantity" placeholder="0.001" step="0.001" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Stop Price (Trigger)</label>
+                            <input type="number" id="stopPriceInput" placeholder="0.00" step="0.01" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Limit Price</label>
+                            <input type="number" id="stopLimitPriceInput" placeholder="0.00" step="0.01" required>
+                        </div>
+
+                        <button type="submit" class="btn-submit">Place Stop-Limit Order</button>
+                    </form>
+                </div>
+            </main>
+
+            <!-- Right Panel - Orders -->
+            <aside class="orders-panel">
+                <div class="panel-header">
+                    <h2>📋 Open Orders</h2>
+                    <button class="btn-refresh" id="refreshOrders">↻</button>
+                </div>
+                <div class="orders-list" id="ordersList">
+                    <div class="no-data">No open orders</div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div>Processing...</div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

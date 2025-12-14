@@ -296,3 +296,5 @@ This project is created as part of a hiring assignment for a Junior Python Devel
 ---
 
 **Built with ❤️ for the Junior Python Developer position at Bajarangs/PrimeTrade**
+#   T r a d i n g - b o t  
+ 
